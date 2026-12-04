@@ -1,0 +1,104 @@
+---
+title: "Adult Obesity in California: Trends Over Time and Age Differences"
+author: "Yujia Tang — CPSC 292, Section: 01"
+date: "November 9, 2026"
+output: html_document
+---
+
+```{r setup, include=TRUE}
+library(ggplot2)
+```
+
+## Loading and Cleaning Data
+
+```{r}
+source("../src/prepare_obesity.R")
+
+# CDC BRFSS data: https://data.cdc.gov/d/hn4x-zwk7
+health_data <- read.csv("../data/obesity.csv", na.strings = c("", "NA"))
+
+obesity_total <- prepare_obesity(health_data, "California", "Total")
+obesity_age <- prepare_obesity(health_data, "California", "Age (years)",
+                               year = 2020)
+```
+The CSV contains survey estimates grouped by year, location, health question, and demographic category. The same function prepares both plots by selecting California's adult obesity indicator (Q036) and excluding missing estimates. The first call keeps statewide estimates for all reported years. The second keeps the 2020 age estimates and orders the groups from youngest to oldest.
+
+## Adult obesity over time
+
+```{r trend}
+trend_plot <- ggplot(obesity_total, aes(x = YearStart, y = Data_Value)) +
+  geom_line(color = "blue", group = 1) +
+  geom_point(color = "blue") +
+  scale_x_continuous(breaks = 2011:2024) +
+  labs(
+    title = "Adult Obesity in California, 2011-2024",
+    x = "Year",
+    y = "Adults with obesity (%)"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+trend_plot
+```
+
+Each point shows the estimated percentage of California adults with obesity in that year. The estimate rose from 23.8% in 2011 to 29.1% in 2024, an increase of 5.3 percentage points. It peaked at 30.3% in 2020 and then fell to 27.6% in 2021. The plot shows when the peak occurred, but it cannot establish what caused it.
+
+## Adult obesity by age in 2020
+
+```{r age}
+age_plot <- ggplot(obesity_age, aes(x = Stratification1, y = Data_Value)) +
+  geom_col(fill = "purple") +
+  geom_text(aes(label = paste0(Data_Value, "%")), vjust = -0.5) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(
+    title = "Adult Obesity by Age in California, 2020",
+    x = "Age group (years)",
+    y = "Adults with obesity (%)"
+  ) +
+  theme_minimal()
+
+age_plot
+```
+
+Each bar shows the estimated percentage of adults with obesity in one age group in 2020. Adults aged 55–64 had the highest estimate (36.5%), and adults aged 18–24 had the lowest (18.7%). The estimate rose across the age groups through ages 55–64, then fell to 26.1% for ages 65 or older.
+
+## Save both figures
+
+The loop saves the two plots shown above at the same size and resolution.
+
+```{r save-figures}
+dir.create("../results", showWarnings = FALSE)
+plots <- list(obesity_trend = trend_plot, obesity_by_age_2020 = age_plot)
+
+for (plot_name in names(plots)) {
+  ggsave(
+    filename = file.path("../results", paste0(plot_name, ".pdf")),
+    plot = plots[[plot_name]],
+    width = 8,
+    height = 5,
+    dpi = 300,
+    bg = "white"
+  )
+}
+```
+
+## References
+
+Centers for Disease Control and Prevention. *Nutrition, Physical Activity,
+and Obesity — Behavioral Risk Factor Surveillance System.*
+[Original dataset](https://data.cdc.gov/Nutrition-Physical-Activity-and-Obesity/Nutrition-Physical-Activity-and-Obesity-Behavioral/hn4x-zwk7/about_data).
+
+## Response to Feedback
+
+Professor Lindsay Waldrop noted that my project did not knit because the data import was missing and that the data cleaning was repeated. I added the data import to the Rmd and moved the shared filtering rules into a reusable function in the source folder. I also completed the missing project sections and included an RStudio project file.
+
+Damian Long suggested displaying more years on the first graph. I added yearly axis labels so the beginning, end, and changes over time are easier to follow. Sarah Gonzalez suggested focusing the second graph on 2020 because of the peak in the first graph. I changed the age-group bar graph from 2024 to 2020 to explore age differences during that year.
+
+## Generative AI Reflection
+
+I used ChatGPT to help me reorganize my Project 1 code for Project 2 and understand how the revised code works. I used its suggestions to put the repeated filtering steps into one function, add an `if` statement so I could select 2020 for the age comparison, and use a `for` loop to save both graphs as PDF files.
+
+One issue I ran into in Project 1 was that my report could not find the data when I knitted it because I had loaded the CSV in the R console. For Project 2, I learned how to use relative paths so the report can find the CSV and the R script on its own. I also asked what `dir.create()` does and learned that it creates the folder where the graphs are saved if that folder is missing.
+
+[ChatGPT conversation](https://chatgpt.com/share/6af0dc70-6010-83e8-a275-9925b7e20065)
+
